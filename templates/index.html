@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Heart Disease Predictor | CardioScan AI{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div class="hero-tag">
+    <span class="dot"></span> Powered by Best Model: {{ best_model }} ({{ best_model_info.accuracy }}% Accuracy)
+  </div>
+  <h1 class="hero-title">Cardiovascular Risk Assessment</h1>
+  <p class="hero-subtitle">
+    Input patient clinical biomarkers and diagnostic results to evaluate coronary heart disease probability using state-of-the-art machine learning algorithms.
+  </p>
+</div>
+
+<div class="grid-2col">
+  <!-- Left Column: Patient Diagnostic Form -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <i class="fa-solid fa-notes-medical"></i> Patient Biomarkers & Vitals
+      </div>
+      <!-- Model Switcher -->
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">ALGORITHM:</span>
+        <select id="modelSelect" class="form-control" style="width: auto; padding: 6px 30px 6px 10px; font-size: 0.82rem; height: 32px;">
+          {% for slug, name in model_slugs.items() %}
+            <option value="{{ slug }}" {% if name == best_model %}selected{% endif %}>
+              {{ name }} {% if name == best_model %}★ (Best: {{ best_model_info.accuracy }}%){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <!-- Quick Presets -->
+    <div class="presets-bar">
+      <span class="preset-label">Quick Presets:</span>
+      <button type="button" class="preset-btn healthy" onclick="applyPreset('healthy')">
+        <i class="fa-solid fa-heart-pulse" style="color: var(--accent-emerald);"></i> Healthy Profile
+      </button>
+      <button type="button" class="preset-btn" onclick="applyPreset('moderate')">
+        <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-amber);"></i> Moderate Risk
+      </button>
+      <button type="button" class="preset-btn risky" onclick="applyPreset('high_risk')">
+        <i class="fa-solid fa-skull-crossbones" style="color: var(--accent-red);"></i> High Risk Profile
+      </button>
+    </div>
+
+    <!-- Prediction Form -->
+    <form id="predictionForm">
+      <div class="form-grid">
+        
+        <!-- Age -->
+        <div class="form-group">
+          <label class="form-label" for="age">
+            Age <span class="form-hint">(years)</span>
+          </label>
+          <input type="number" id="age" name="age" class="form-control" min="18" max="100" value="54" required>
+        </div>
+
+        <!-- Sex -->
+        <div class="form-group">
+          <label class="form-label" for="sex">Biological Sex</label>
+          <select id="sex" name="sex" class="form-control">
+            <option value="Male" selected>Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+
+        <!-- Chest Pain Type -->
+        <div class="form-group full-width">
+          <label class="form-label" for="cp">
+            Chest Pain Type (cp)
+            <span class="form-hint">Symptom classification</span>
+          </label>
+          <select id="cp" name="cp" class="form-control">
+            <option value="typical angina">Typical Angina (precordial chest discomfort)</option>
+            <option value="atypical angina">Atypical Angina</option>
+            <option value="non-anginal">Non-anginal Pain</option>
+            <option value="asymptomatic" selected>Asymptomatic (Silent / High Risk)</option>
+          </select>
+        </div>
+
+        <!-- Resting Blood Pressure -->
+        <div class="form-group">
+          <label class="form-label" for="trestbps">
+            Resting BP <span class="form-hint">(trestbps, mm Hg)</span>
+          </label>
+          <input type="number" id="trestbps" name="trestbps" class="form-control" min="80" max="220" value="130" required>
+        </div>
+
+        <!-- Cholesterol -->
+        <div class="form-group">
+          <label class="form-label" for="chol">
+            Serum Cholesterol <span class="form-hint">(chol, mg/dl)</span>
+          </label>
+          <input type="number" id="chol" name="chol" class="form-control" min="100" max="600" value="240" required>
+        </div>
+
+        <!-- Fasting Blood Sugar -->
+        <div class="form-group">
+          <label class="form-label" for="fbs">
+            Fasting Blood Sugar > 120 <span class="form-hint">(fbs)</span>
+          </label>
+          <select id="fbs" name="fbs" class="form-control">
+            <option value="False" selected>False (&le; 120 mg/dl)</option>
+            <option value="True">True (&gt; 120 mg/dl)</option>
+          </select>
+        </div>
+
+        <!-- Resting ECG -->
+        <div class="form-group">
+          <label class="form-label" for="restecg">
+            Resting ECG <span class="form-hint">(restecg)</span>
+          </label>
+          <select id="restecg" name="restecg" class="form-control">
+            <option value="normal" selected>Normal</option>
+            <option value="st-t abnormality">ST-T Wave Abnormality</option>
+            <option value="lv hypertrophy">Left Ventricular Hypertrophy</option>
+          </select>
+        </div>
+
+        <!-- Maximum Heart Rate Achieved -->
+        <div class="form-group">
+          <label class="form-label" for="thalch">
+            Max Heart Rate <span class="form-hint">(thalch, bpm)</span>
+          </label>
+          <input type="number" id="thalch" name="thalch" class="form-control" min="60" max="230" value="145" required>
+        </div>
+
+        <!-- Exercise Induced Angina -->
+        <div class="form-group">
+          <label class="form-label" for="exang">
+            Exercise Angina <span class="form-hint">(exang)</span>
+          </label>
+          <select id="exang" name="exang" class="form-control">
+            <option value="False">No (False)</option>
+            <option value="True" selected>Yes (True)</option>
+          </select>
+        </div>
+
+        <!-- ST Depression (oldpeak) -->
+        <div class="form-group">
+          <label class="form-label" for="oldpeak">
+            ST Depression <span class="form-hint">(oldpeak, mm)</span>
+          </label>
+          <input type="number" id="oldpeak" name="oldpeak" class="form-control" step="0.1" min="0.0" max="7.0" value="1.8" required>
+        </div>
+
+        <!-- ST Slope -->
+        <div class="form-group">
+          <label class="form-label" for="slope">
+            Peak Exercise ST Slope
+          </label>
+          <select id="slope" name="slope" class="form-control">
+            <option value="upsloping">Upsloping (Normal)</option>
+            <option value="flat" selected>Flat (Ischemia indicator)</option>
+            <option value="downsloping">Downsloping (Severe)</option>
+          </select>
+        </div>
+
+        <!-- Major Vessels (ca) -->
+        <div class="form-group">
+          <label class="form-label" for="ca">
+            Colored Vessels <span class="form-hint">(ca: 0 - 3)</span>
+          </label>
+          <select id="ca" name="ca" class="form-control">
+            <option value="0.0">0 (Clear)</option>
+            <option value="1.0" selected>1 Vessel Colored</option>
+            <option value="2.0">2 Vessels Colored</option>
+            <option value="3.0">3 Vessels Colored</option>
+          </select>
+        </div>
+
+        <!-- Thalassemia -->
+        <div class="form-group">
+          <label class="form-label" for="thal">
+            Thalassemia <span class="form-hint">(thal stress test)</span>
+          </label>
+          <select id="thal" name="thal" class="form-control">
+            <option value="normal">Normal Blood Flow</option>
+            <option value="fixed defect">Fixed Defect (Prior infarction)</option>
+            <option value="reversable defect" selected>Reversable Defect (Ischemia)</option>
+          </select>
+        </div>
+
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Compute Diagnostic Prediction
+      </button>
+    </form>
+  </div>
+
+  <!-- Right Column: Interactive Prediction Results -->
+  <div class="card" id="resultsCard">
+    <div class="card-header">
+      <div class="card-title">
+        <i class="fa-solid fa-heart-pulse"></i> Diagnostic Verdict & Risk
+      </div>
+      <div id="modelBadge" class="model-pill-badge best">
+        <i class="fa-solid fa-crown"></i> {{ best_model }}
+      </div>
+    </div>
+
+    <!-- Empty Placeholder State -->
+    <div class="result-placeholder" id="resultPlaceholder">
+      <div class="placeholder-icon">🫀</div>
+      <h3 style="color: #fff; margin-bottom: 6px;">Awaiting Patient Data</h3>
+      <p style="font-size: 0.88rem; max-width: 320px;">
+        Fill out patient vitals on the left or click a Quick Preset, then tap <strong>Compute Diagnostic Prediction</strong> to generate results.
+      </p>
+    </div>
+
+    <!-- Active Result State -->
+    <div class="result-card-inner" id="resultContent">
+      
+      <!-- Gauge Meter -->
+      <div class="gauge-container">
+        <div class="gauge-circle" id="gaugeCircle">
+          <div class="gauge-inner">
+            <div class="gauge-val" id="riskPercent">--%</div>
+            <div class="gauge-label">Heart Disease Risk</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verdict Banner -->
+      <div class="verdict-banner" id="verdictBanner">
+        <div class="verdict-title" id="verdictText">Evaluating...</div>
+        <div class="verdict-subtitle" id="verdictSub">--</div>
+      </div>
+
+      <!-- Key Clinical Risk Factors -->
+      <div class="factors-box">
+        <div class="factors-title">
+          <i class="fa-solid fa-stethoscope"></i> Clinical Factor Analysis
+        </div>
+        <ul class="factors-list" id="factorsList">
+          <!-- Populated dynamically -->
+        </ul>
+      </div>
+
+      <!-- Footer Info -->
+      <div style="margin-top: 1.2rem; font-size: 0.78rem; color: var(--text-muted); text-align: center;">
+        Prediction generated by <span id="modelUsedName" style="color: #fff; font-weight: 600;">--</span>. 
+        Intended for educational and clinical decision-support purposes.
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

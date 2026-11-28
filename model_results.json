@@ -1,0 +1,263 @@
+{
+  "best_model": "XGBoost",
+  "models": [
+    {
+      "name": "XGBoost",
+      "accuracy": 87.5,
+      "precision": 86.24,
+      "recall": 92.16,
+      "f1": 89.1,
+      "auc": 91.32,
+      "cv_accuracy_mean": 82.17,
+      "cv_accuracy_std": 2.34,
+      "confusion_matrix": [
+        [
+          67,
+          15
+        ],
+        [
+          8,
+          94
+        ]
+      ],
+      "params": "XGBClassifier(base_score=None, booster=None, callbacks=None,\n              colsample_bylevel=None, colsample_bynode=None,\n              colsample_bytree=None, device=None, early_stopping_rounds=None,\n              enable_categorical=False, eval_metric='logloss',\n              feature_types=None, feature_weights=None, gamma=None,\n              grow_policy=None, importance_type=None,\n              interaction_constraints=None, learning_rate=0.08, max_bin=None,\n              max_cat_threshold=None, max_cat_to_onehot=None,\n              max_delta_step=None, max_depth=4, max_leaves=None,\n              min_child_weight=None, missing=nan, monotone_constraints=None,\n              multi_strategy=None, n_estimators=100, n_jobs=None,\n              num_parallel_tree=None, ...)"
+    },
+    {
+      "name": "Random Forest",
+      "accuracy": 86.41,
+      "precision": 84.68,
+      "recall": 92.16,
+      "f1": 88.26,
+      "auc": 92.79,
+      "cv_accuracy_mean": 82.5,
+      "cv_accuracy_std": 1.63,
+      "confusion_matrix": [
+        [
+          65,
+          17
+        ],
+        [
+          8,
+          94
+        ]
+      ],
+      "params": "RandomForestClassifier(max_depth=6, n_estimators=150, random_state=42)"
+    },
+    {
+      "name": "Naive Bayes",
+      "accuracy": 86.41,
+      "precision": 87.38,
+      "recall": 88.24,
+      "f1": 87.8,
+      "auc": 90.29,
+      "cv_accuracy_mean": 80.76,
+      "cv_accuracy_std": 3.1,
+      "confusion_matrix": [
+        [
+          69,
+          13
+        ],
+        [
+          12,
+          90
+        ]
+      ],
+      "params": "GaussianNB()"
+    },
+    {
+      "name": "Support Vector Machine",
+      "accuracy": 85.33,
+      "precision": 83.78,
+      "recall": 91.18,
+      "f1": 87.32,
+      "auc": 91.26,
+      "cv_accuracy_mean": 83.26,
+      "cv_accuracy_std": 1.73,
+      "confusion_matrix": [
+        [
+          64,
+          18
+        ],
+        [
+          9,
+          93
+        ]
+      ],
+      "params": "SVC(probability=True, random_state=42)"
+    },
+    {
+      "name": "LightGBM",
+      "accuracy": 84.78,
+      "precision": 85.58,
+      "recall": 87.25,
+      "f1": 86.41,
+      "auc": 91.98,
+      "cv_accuracy_mean": 82.5,
+      "cv_accuracy_std": 2.92,
+      "confusion_matrix": [
+        [
+          67,
+          15
+        ],
+        [
+          13,
+          89
+        ]
+      ],
+      "params": "LGBMClassifier(learning_rate=0.08, max_depth=5, random_state=42, verbose=-1)"
+    },
+    {
+      "name": "Gradient Boosting",
+      "accuracy": 84.24,
+      "precision": 84.11,
+      "recall": 88.24,
+      "f1": 86.12,
+      "auc": 91.0,
+      "cv_accuracy_mean": 80.87,
+      "cv_accuracy_std": 2.37,
+      "confusion_matrix": [
+        [
+          65,
+          17
+        ],
+        [
+          12,
+          90
+        ]
+      ],
+      "params": "GradientBoostingClassifier(learning_rate=0.08, max_depth=4, random_state=42)"
+    },
+    {
+      "name": "Logistic Regression",
+      "accuracy": 83.15,
+      "precision": 82.57,
+      "recall": 88.24,
+      "f1": 85.31,
+      "auc": 90.95,
+      "cv_accuracy_mean": 82.61,
+      "cv_accuracy_std": 2.94,
+      "confusion_matrix": [
+        [
+          63,
+          19
+        ],
+        [
+          12,
+          90
+        ]
+      ],
+      "params": "LogisticRegression(C=0.8, max_iter=1000, random_state=42)"
+    },
+    {
+      "name": "K-Nearest Neighbors",
+      "accuracy": 82.61,
+      "precision": 83.02,
+      "recall": 86.27,
+      "f1": 84.62,
+      "auc": 88.85,
+      "cv_accuracy_mean": 82.83,
+      "cv_accuracy_std": 2.89,
+      "confusion_matrix": [
+        [
+          64,
+          18
+        ],
+        [
+          14,
+          88
+        ]
+      ],
+      "params": "KNeighborsClassifier(n_neighbors=7)"
+    },
+    {
+      "name": "Decision Tree",
+      "accuracy": 82.61,
+      "precision": 84.31,
+      "recall": 84.31,
+      "f1": 84.31,
+      "auc": 84.25,
+      "cv_accuracy_mean": 76.96,
+      "cv_accuracy_std": 2.02,
+      "confusion_matrix": [
+        [
+          66,
+          16
+        ],
+        [
+          16,
+          86
+        ]
+      ],
+      "params": "DecisionTreeClassifier(max_depth=5, random_state=42)"
+    },
+    {
+      "name": "Neural Network (MLP)",
+      "accuracy": 80.43,
+      "precision": 80.56,
+      "recall": 85.29,
+      "f1": 82.86,
+      "auc": 86.96,
+      "cv_accuracy_mean": 77.61,
+      "cv_accuracy_std": 1.77,
+      "confusion_matrix": [
+        [
+          61,
+          21
+        ],
+        [
+          15,
+          87
+        ]
+      ],
+      "params": "MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=800, random_state=42)"
+    }
+  ],
+  "features": {
+    "numeric": [
+      "age",
+      "trestbps",
+      "chol",
+      "thalch",
+      "oldpeak",
+      "ca"
+    ],
+    "categorical": [
+      "sex",
+      "cp",
+      "fbs",
+      "restecg",
+      "exang",
+      "slope",
+      "thal"
+    ],
+    "all": [
+      "age",
+      "sex",
+      "cp",
+      "trestbps",
+      "chol",
+      "fbs",
+      "restecg",
+      "thalch",
+      "exang",
+      "oldpeak",
+      "slope",
+      "ca",
+      "thal"
+    ]
+  },
+  "dataset_stats": {
+    "total_records": 920,
+    "features_count": 13,
+    "healthy_count": 411,
+    "disease_count": 509,
+    "disease_percentage": 55.3,
+    "num_distribution": {
+      "0": 411,
+      "1": 265,
+      "2": 109,
+      "3": 107,
+      "4": 28
+    }
+  }
+}

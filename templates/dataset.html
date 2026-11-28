@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Dataset & Insights | CardioScan AI{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div class="hero-tag">
+    <span class="dot"></span> UCI Machine Learning Repository
+  </div>
+  <h1 class="hero-title">Heart Disease Dataset Explorer</h1>
+  <p class="hero-subtitle">
+    Sourced from the standard UCI Heart Disease benchmark (Cleveland, Hungary, Switzerland, and VA Long Beach hospitals), curated by Redwan Karim Sony on Kaggle.
+  </p>
+</div>
+
+<!-- Dataset Stats Banner -->
+<div class="stats-banner">
+  <div class="stat-card">
+    <div class="stat-label">Total Observations</div>
+    <div class="stat-value">{{ dataset_stats.total_records }}</div>
+    <div class="stat-sub">Aggregated patient cases</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Diagnostic Features</div>
+    <div class="stat-value" style="color: var(--accent-cyan);">{{ dataset_stats.features_count }}</div>
+    <div class="stat-sub">Vitals, symptoms, stress test</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Heart Disease Positive</div>
+    <div class="stat-value" style="color: var(--accent-red);">{{ dataset_stats.disease_count }}</div>
+    <div class="stat-sub">{{ dataset_stats.disease_percentage }}% prevalence rate</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Healthy Patients</div>
+    <div class="stat-value" style="color: var(--accent-emerald);">{{ dataset_stats.healthy_count }}</div>
+    <div class="stat-sub">No cardiac symptoms (Class 0)</div>
+  </div>
+</div>
+
+<!-- Features Dictionary -->
+<div class="card" style="margin-bottom: 2rem;">
+  <div class="card-header">
+    <div class="card-title">
+      <i class="fa-solid fa-list-check"></i> Clinical Feature Dictionary
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Full Name</th>
+          <th>Type</th>
+          <th>Description & Normal Reference</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>age</code></td>
+          <td>Age</td>
+          <td>Numeric</td>
+          <td>Age of the patient in years (Range: 28 to 77)</td>
+        </tr>
+        <tr>
+          <td><code>sex</code></td>
+          <td>Sex</td>
+          <td>Categorical</td>
+          <td>Male or Female</td>
+        </tr>
+        <tr>
+          <td><code>cp</code></td>
+          <td>Chest Pain Type</td>
+          <td>Categorical</td>
+          <td>typical angina, atypical angina, non-anginal pain, asymptomatic</td>
+        </tr>
+        <tr>
+          <td><code>trestbps</code></td>
+          <td>Resting Blood Pressure</td>
+          <td>Numeric (mm Hg)</td>
+          <td>Resting blood pressure on hospital admission (&lt; 120 normal, &ge; 140 hypertensive)</td>
+        </tr>
+        <tr>
+          <td><code>chol</code></td>
+          <td>Serum Cholesterol</td>
+          <td>Numeric (mg/dl)</td>
+          <td>Serum cholesterol in mg/dl (&lt; 200 normal, &ge; 240 high)</td>
+        </tr>
+        <tr>
+          <td><code>fbs</code></td>
+          <td>Fasting Blood Sugar</td>
+          <td>Categorical</td>
+          <td>Fasting blood sugar &gt; 120 mg/dl (indicator of diabetic metabolic strain)</td>
+        </tr>
+        <tr>
+          <td><code>restecg</code></td>
+          <td>Resting ECG</td>
+          <td>Categorical</td>
+          <td>Normal, ST-T wave abnormality, or Left Ventricular Hypertrophy (LVH)</td>
+        </tr>
+        <tr>
+          <td><code>thalch</code></td>
+          <td>Max Heart Rate</td>
+          <td>Numeric (bpm)</td>
+          <td>Maximum heart rate achieved during exercise stress test</td>
+        </tr>
+        <tr>
+          <td><code>exang</code></td>
+          <td>Exercise Induced Angina</td>
+          <td>Categorical</td>
+          <td>Whether physical exercise triggered angina (True / False)</td>
+        </tr>
+        <tr>
+          <td><code>oldpeak</code></td>
+          <td>ST Depression</td>
+          <td>Numeric (mm)</td>
+          <td>ST depression induced by exercise relative to rest (marker of myocardial ischemia)</td>
+        </tr>
+        <tr>
+          <td><code>slope</code></td>
+          <td>ST Segment Slope</td>
+          <td>Categorical</td>
+          <td>Slope of peak exercise ST segment: upsloping, flat, or downsloping</td>
+        </tr>
+        <tr>
+          <td><code>ca</code></td>
+          <td>Major Vessels</td>
+          <td>Numeric (0 - 3)</td>
+          <td>Number of major blood vessels (0-3) colored by flourosopy</td>
+        </tr>
+        <tr>
+          <td><code>thal</code></td>
+          <td>Thallium Stress Test</td>
+          <td>Categorical</td>
+          <td>Normal, fixed defect (non-viable myocardium), reversable defect (ischemia)</td>
+        </tr>
+        <tr>
+          <td><code>num</code> (Target)</td>
+          <td>Diagnosis of Heart Disease</td>
+          <td>Target (0 - 4)</td>
+          <td>Angiographic disease status: 0 (&lt; 50% diameter narrowing) vs 1,2,3,4 (&gt; 50% narrowing)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Raw Dataset Sample Preview -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">
+      <i class="fa-solid fa-table"></i> Sample Records (First 15 Patients)
+    </div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">
+      Showing 15 of {{ total_rows }} records
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="styled-table" style="font-size: 0.82rem;">
+      <thead>
+        <tr>
+          {% for col in columns %}
+            <th>{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sample_data %}
+          <tr>
+            {% for col in columns %}
+              <td>
+                {% if col == 'num' %}
+                  <span style="font-weight: 700; color: {% if row[col] == 0 %}var(--accent-emerald){% else %}var(--accent-red){% endif %};">
+                    {{ row[col] }}
+                  </span>
+                {% else %}
+                  {{ row[col] }}
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

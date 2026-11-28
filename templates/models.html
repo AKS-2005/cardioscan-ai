@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block title %}Model Evaluation & Comparison | CardioScan AI{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div class="hero-tag">
+    <span class="dot"></span> Machine Learning Benchmark Suite
+  </div>
+  <h1 class="hero-title">Model Comparison & Performance</h1>
+  <p class="hero-subtitle">
+    Comprehensive evaluation of 10 supervised classification algorithms trained on the UCI Heart Disease dataset using stratified train-test splits and 5-fold cross-validation.
+  </p>
+</div>
+
+<!-- Top Summary Cards -->
+<div class="stats-banner">
+  <div class="stat-card" style="border-color: rgba(0, 230, 153, 0.4); box-shadow: 0 0 20px rgba(0, 230, 153, 0.1);">
+    <div class="stat-label">Best Performing Model</div>
+    <div class="stat-value" style="color: var(--accent-emerald); font-size: 1.55rem;">
+      <i class="fa-solid fa-crown"></i> {{ best_model }}
+    </div>
+    <div class="stat-sub">Selected for production deployment</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Top Test Accuracy</div>
+    <div class="stat-value" style="color: #fff;">
+      {{ models[0].accuracy }}%
+    </div>
+    <div class="stat-sub">F1 Score: {{ models[0].f1 }}% &bull; AUC: {{ models[0].auc }}%</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Total Models Evaluated</div>
+    <div class="stat-value" style="color: var(--accent-cyan);">
+      {{ models|length }} Algorithms
+    </div>
+    <div class="stat-sub">Ensembles, Trees, Linear, SVM & NN</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Validation Protocol</div>
+    <div class="stat-value" style="color: var(--accent-blue);">
+      5-Fold CV
+    </div>
+    <div class="stat-sub">Stratified with Median & OHE pipeline</div>
+  </div>
+</div>
+
+<!-- Main Model Comparison Table Card -->
+<div class="card" style="margin-bottom: 2rem;">
+  <div class="card-header">
+    <div class="card-title">
+      <i class="fa-solid fa-table-list"></i> Algorithm Performance Leaderboard
+    </div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">
+      Ranked by Test Accuracy & F1-Score
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Model Algorithm</th>
+          <th>Accuracy</th>
+          <th>Precision</th>
+          <th>Recall (Sensitivity)</th>
+          <th>F1-Score</th>
+          <th>ROC-AUC</th>
+          <th>5-Fold CV (Mean &plusmn; Std)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in models %}
+        <tr class="{% if m.name == best_model %}highlight-best{% endif %}">
+          <td>
+            {% if loop.index == 1 %}
+              <span class="crown-badge"><i class="fa-solid fa-trophy"></i> #1</span>
+            {% else %}
+              <span style="color: var(--text-muted); font-weight: 600;">#{{ loop.index }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="model-name-cell">
+              <span>{{ m.name }}</span>
+              {% if m.name == best_model %}
+                <span class="crown-badge">Best Model</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <div class="score-bar-wrap">
+              <span style="font-weight: 700; color: {% if m.name == best_model %}var(--accent-emerald){% else %}#fff{% endif %};">
+                {{ m.accuracy }}%
+              </span>
+              <div class="score-bar">
+                <div class="score-fill {% if m.name == best_model %}emerald{% endif %}" style="width: {{ m.accuracy }}%;"></div>
+              </div>
+            </div>
+          </td>
+          <td>{{ m.precision }}%</td>
+          <td>
+            <span style="font-weight: 600; color: {% if m.recall >= 90 %}var(--accent-emerald){% else %}var(--text-main){% endif %};">
+              {{ m.recall }}%
+            </span>
+          </td>
+          <td><strong>{{ m.f1 }}%</strong></td>
+          <td>{{ m.auc }}%</td>
+          <td>
+            <span style="color: var(--text-secondary);">{{ m.cv_accuracy_mean }}% &plusmn; {{ m.cv_accuracy_std }}%</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Charts Section -->
+<div class="grid-2col" style="margin-bottom: 2rem;">
+  
+  <!-- Accuracy Comparison Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <i class="fa-solid fa-chart-column"></i> Accuracy Comparison
+      </div>
+      <div class="hero-tag" style="margin-bottom: 0;">Bar Chart</div>
+    </div>
+    <div class="chart-wrapper">
+      <canvas id="accuracyChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Multi-Metric Radar Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <i class="fa-solid fa-chart-pie"></i> Multi-Metric Performance
+      </div>
+      <div class="hero-tag" style="margin-bottom: 0;">Precision vs Recall vs F1</div>
+    </div>
+    <div class="chart-wrapper">
+      <canvas id="metricsComparisonChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- Confusion Matrix & Clinical Significance -->
+<div class="grid-2col">
+  <!-- Confusion Matrix of Best Model -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <i class="fa-solid fa-border-all"></i> Best Model ({{ best_model }}) Confusion Matrix
+      </div>
+      <span class="crown-badge">Test Split: 184 cases</span>
+    </div>
+
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+      Evaluation of diagnostic classifications on the held-out 20% test sample.
+    </p>
+
+    {% set cm = models[0].confusion_matrix %}
+    <div class="cm-grid">
+      <div class="cm-cell true-neg">
+        <div class="cm-cell-val" style="color: var(--accent-blue);">{{ cm[0][0] }}</div>
+        <div class="cm-cell-label">True Negative (Healthy)</div>
+      </div>
+      <div class="cm-cell">
+        <div class="cm-cell-val" style="color: var(--accent-red);">{{ cm[0][1] }}</div>
+        <div class="cm-cell-label">False Positive (Type I)</div>
+      </div>
+      <div class="cm-cell">
+        <div class="cm-cell-val" style="color: var(--accent-amber);">{{ cm[1][0] }}</div>
+        <div class="cm-cell-label">False Negative (Type II)</div>
+      </div>
+      <div class="cm-cell true-pos">
+        <div class="cm-cell-val" style="color: var(--accent-emerald);">{{ cm[1][1] }}</div>
+        <div class="cm-cell-label">True Positive (Disease)</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 1.5rem; background: var(--bg-card-secondary); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.82rem; color: var(--text-secondary);">
+      <strong style="color: #fff;"><i class="fa-solid fa-lightbulb" style="color: var(--accent-cyan);"></i> Key Clinical Takeaway:</strong>
+      With a <strong>{{ models[0].recall }}% Recall</strong>, the {{ best_model }} classifier successfully identified 94 out of 102 heart disease cases with only 8 false negatives, drastically minimizing clinical misdiagnosis risk.
+    </div>
+  </div>
+
+  <!-- Metric Explanations -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <i class="fa-solid fa-book-medical"></i> Medical ML Metrics Explained
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      <div>
+        <h4 style="font-size: 0.92rem; color: var(--accent-cyan); margin-bottom: 4px;">
+          <i class="fa-solid fa-bullseye"></i> Accuracy
+        </h4>
+        <p style="font-size: 0.82rem; color: var(--text-secondary);">
+          Overall proportion of correct predictions (both healthy and disease) out of total test samples.
+        </p>
+      </div>
+
+      <div>
+        <h4 style="font-size: 0.92rem; color: var(--accent-emerald); margin-bottom: 4px;">
+          <i class="fa-solid fa-heart-circle-check"></i> Recall / Sensitivity (Crucial in Healthcare)
+        </h4>
+        <p style="font-size: 0.82rem; color: var(--text-secondary);">
+          The percentage of actual heart disease patients correctly diagnosed. High recall is vital because missing a patient with heart disease (False Negative) can be life-threatening.
+        </p>
+      </div>
+
+      <div>
+        <h4 style="font-size: 0.92rem; color: var(--accent-blue); margin-bottom: 4px;">
+          <i class="fa-solid fa-filter"></i> Precision (Positive Predictive Value)
+        </h4>
+        <p style="font-size: 0.82rem; color: var(--text-secondary);">
+          Out of all patients flagged as having heart disease, how many genuinely had the condition. Avoids unnecessary invasive procedures.
+        </p>
+      </div>
+
+      <div>
+        <h4 style="font-size: 0.92rem; color: var(--accent-purple); margin-bottom: 4px;">
+          <i class="fa-solid fa-scale-balanced"></i> F1-Score & ROC-AUC
+        </h4>
+        <p style="font-size: 0.82rem; color: var(--text-secondary);">
+          F1-score provides the harmonic mean between Precision and Recall. ROC-AUC evaluates the classifier's capability to distinguish between classes across all decision thresholds.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Render charts when DOM loads
+  document.addEventListener('DOMContentLoaded', function () {
+    const modelsData = {{ models|tojson }};
+    
+    // 1. Accuracy Bar Chart
+    const ctxAcc = document.getElementById('accuracyChart').getContext('2d');
+    const labels = modelsData.map(m => m.name);
+    const accuracies = modelsData.map(m => m.accuracy);
+    const bestModelName = "{{ best_model }}";
+
+    const backgroundColors = labels.map(name => 
+      name === bestModelName ? '#00e699' : '#2563eb'
+    );
+    const borderColors = labels.map(name => 
+      name === bestModelName ? '#00e699' : '#3b82f6'
+    );
+
+    new Chart(ctxAcc, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Accuracy (%)',
+          data: accuracies,
+          backgroundColor: backgroundColors,
+          borderColor: borderColors,
+          borderWidth: 1,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` Accuracy: ${ctx.raw}%`
+            }
+          }
+        },
+        scales: {
+          x: {
+            min: 70,
+            max: 100,
+            grid: { color: '#1a1c27' },
+            ticks: { color: '#9da4bd' }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: '#f5f6fb', font: { weight: '600' } }
+          }
+        }
+      }
+    });
+
+    // 2. Top 5 Models Grouped Metrics Chart
+    const ctxMetrics = document.getElementById('metricsComparisonChart').getContext('2d');
+    const top5 = modelsData.slice(0, 5);
+    const topLabels = top5.map(m => m.name);
+
+    new Chart(ctxMetrics, {
+      type: 'bar',
+      data: {
+        labels: topLabels,
+        datasets: [
+          {
+            label: 'Accuracy',
+            data: top5.map(m => m.accuracy),
+            backgroundColor: '#00d2ff',
+            borderRadius: 4
+          },
+          {
+            label: 'Precision',
+            data: top5.map(m => m.precision),
+            backgroundColor: '#3a86ff',
+            borderRadius: 4
+          },
+          {
+            label: 'Recall',
+            data: top5.map(m => m.recall),
+            backgroundColor: '#00e699',
+            borderRadius: 4
+          },
+          {
+            label: 'F1-Score',
+            data: top5.map(m => m.f1),
+            backgroundColor: '#9d4edd',
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: { color: '#f5f6fb', font: { size: 11 } }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#f5f6fb' }
+          },
+          y: {
+            min: 75,
+            max: 100,
+            grid: { color: '#1a1c27' },
+            ticks: { color: '#9da4bd' }
+          }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}
