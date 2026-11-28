@@ -43,6 +43,8 @@ def get_model(slug="random_forest"):
     return LOADED_MODELS[slug]
 
 @app.route("/")
+@app.route("/api/index")
+@app.route("/api/index.py")
 def home():
     best_model_info = next((m for m in MODEL_DATA["models"] if m["name"] == MODEL_DATA["best_model"]), MODEL_DATA["models"][0])
     return render_template(
