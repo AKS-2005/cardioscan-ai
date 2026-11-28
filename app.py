@@ -5,10 +5,16 @@ import pandas as pd
 import numpy as np
 from flask import Flask, render_template, request, jsonify
 
-app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+app = Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR, "templates"),
+    static_folder=os.path.join(BASE_DIR, "static")
+)
 
 # Load model evaluation metrics
-with open("model_results.json", "r") as f:
+with open(os.path.join(BASE_DIR, "model_results.json"), "r") as f:
     MODEL_DATA = json.load(f)
 
 # Slug mapping to saved models
@@ -29,11 +35,11 @@ LOADED_MODELS = {}
 
 def get_model(slug="xgboost"):
     if slug not in LOADED_MODELS:
-        model_path = os.path.join("saved_models", f"{slug}.joblib")
+        model_path = os.path.join(BASE_DIR, "saved_models", f"{slug}.joblib")
         if os.path.exists(model_path):
             LOADED_MODELS[slug] = joblib.load(model_path)
         else:
-            LOADED_MODELS[slug] = joblib.load("best_model_pipeline.joblib")
+            LOADED_MODELS[slug] = joblib.load(os.path.join(BASE_DIR, "best_model_pipeline.joblib"))
     return LOADED_MODELS[slug]
 
 @app.route("/")
@@ -58,7 +64,7 @@ def models_page():
 
 @app.route("/dataset")
 def dataset_page():
-    df = pd.read_csv("heart_disease_uci.csv")
+    df = pd.read_csv(os.path.join(BASE_DIR, "heart_disease_uci.csv"))
     sample_data = df.head(15).replace({np.nan: "-"}).to_dict(orient="records")
     return render_template(
         "dataset.html",
