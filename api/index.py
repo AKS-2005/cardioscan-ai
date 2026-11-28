@@ -11,20 +11,19 @@ class VercelPathMiddleware:
         self.wsgi_app = wsgi_app
 
     def __call__(self, environ, start_response):
-        # Check if Vercel provided original URL path in headers
-        original_path = (
-            environ.get('HTTP_X_VERCEL_ORIGINAL_PATH') or 
-            environ.get('HTTP_X_FORWARDED_URI') or 
-            environ.get('HTTP_X_MATCHED_PATH')
-        )
-        
-        if original_path:
-            if '?' in original_path:
-                original_path = original_path.split('?', 1)[0]
-            environ['PATH_INFO'] = original_path
-        elif environ.get('PATH_INFO', '').startswith('/api/index'):
-            rest = environ['PATH_INFO'][len('/api/index'):]
+        path_info = environ.get('PATH_INFO', '')
+        if path_info.startswith('/api/index'):
+            rest = path_info[len('/api/index'):]
             environ['PATH_INFO'] = rest if rest.startswith('/') else ('/' + rest if rest else '/')
+        elif not path_info or path_info == '':
+            environ['PATH_INFO'] = '/'
+
+        # Also support header-based original path if present
+        orig = environ.get('HTTP_X_VERCEL_ORIGINAL_PATH') or environ.get('HTTP_X_FORWARDED_URI')
+        if orig and (environ['PATH_INFO'] == '/' or environ['PATH_INFO'] == ''):
+            clean_orig = orig.split('?')[0]
+            if clean_orig:
+                environ['PATH_INFO'] = clean_orig
 
         return self.wsgi_app(environ, start_response)
 
