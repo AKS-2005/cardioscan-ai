@@ -4,6 +4,22 @@ import joblib
 import pandas as pd
 import numpy as np
 from flask import Flask, render_template, request, jsonify
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import (
+    RandomForestClassifier,
+    GradientBoostingClassifier,
+    HistGradientBoostingClassifier,
+    ExtraTreesClassifier,
+)
+from sklearn.svm import SVC
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.naive_bayes import GaussianNB
+from sklearn.neural_network import MLPClassifier
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -33,13 +49,54 @@ MODEL_SLUGS = {
 
 LOADED_MODELS = {}
 
+def train_model_on_the_fly(slug="random_forest"):
+    """Fallback: train pipeline directly from CSV if pickled model is incompatible with runtime sklearn version."""
+    df = pd.read_csv(os.path.join(BASE_DIR, "heart_disease_uci.csv"))
+    df['target'] = (df['num'] > 0).astype(int)
+    feature_cols = ['age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalch', 'exang', 'oldpeak', 'slope', 'ca', 'thal']
+    X = df[feature_cols].copy()
+    y = df['target'].copy()
+    X['sex'] = X['sex'].astype(str)
+    X['fbs'] = X['fbs'].astype(str)
+    X['exang'] = X['exang'].astype(str)
+
+    numeric_features = ['age', 'trestbps', 'chol', 'thalch', 'oldpeak', 'ca']
+    categorical_features = ['sex', 'cp', 'fbs', 'restecg', 'exang', 'slope', 'thal']
+
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ('num', Pipeline([('imputer', SimpleImputer(strategy='median')), ('scaler', StandardScaler())]), numeric_features),
+            ('cat', Pipeline([('imputer', SimpleImputer(strategy='most_frequent')), ('encoder', OneHotEncoder(handle_unknown='ignore', sparse_output=False))]), categorical_features)
+        ]
+    )
+
+    clf_map = {
+        "random_forest": RandomForestClassifier(n_estimators=150, max_depth=6, random_state=42),
+        "hist_gradient_boosting": HistGradientBoostingClassifier(max_iter=120, max_depth=5, learning_rate=0.07, random_state=42),
+        "gradient_boosting": GradientBoostingClassifier(n_estimators=100, max_depth=4, learning_rate=0.08, random_state=42),
+        "extra_trees": ExtraTreesClassifier(n_estimators=150, max_depth=6, random_state=42),
+        "logistic_regression": LogisticRegression(max_iter=1000, C=0.8, random_state=42),
+        "svm": SVC(probability=True, kernel='rbf', C=1.0, random_state=42),
+        "knn": KNeighborsClassifier(n_neighbors=7),
+        "naive_bayes": GaussianNB(),
+        "decision_tree": DecisionTreeClassifier(max_depth=5, random_state=42),
+        "mlp": MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=800, random_state=42)
+    }
+    clf = clf_map.get(slug, clf_map["random_forest"])
+    pipe = Pipeline([('preprocessor', preprocessor), ('classifier', clf)])
+    pipe.fit(X, y)
+    return pipe
+
 def get_model(slug="random_forest"):
     if slug not in LOADED_MODELS:
         model_path = os.path.join(BASE_DIR, "saved_models", f"{slug}.joblib")
-        if os.path.exists(model_path):
-            LOADED_MODELS[slug] = joblib.load(model_path)
-        else:
-            LOADED_MODELS[slug] = joblib.load(os.path.join(BASE_DIR, "best_model_pipeline.joblib"))
+        try:
+            if os.path.exists(model_path):
+                LOADED_MODELS[slug] = joblib.load(model_path)
+            else:
+                LOADED_MODELS[slug] = joblib.load(os.path.join(BASE_DIR, "best_model_pipeline.joblib"))
+        except Exception:
+            LOADED_MODELS[slug] = train_model_on_the_fly(slug)
     return LOADED_MODELS[slug]
 
 @app.route("/")
@@ -101,8 +158,13 @@ def predict():
 
         input_df = pd.DataFrame([features])
         
-        # Predict
-        prediction = int(model.predict(input_df)[0])
+        # Predict (with automatic fallback if pickled SimpleImputer mismatches runtime sklearn)
+        try:
+            prediction = int(model.predict(input_df)[0])
+        except Exception:
+            model = train_model_on_the_fly(model_slug)
+            LOADED_MODELS[model_slug] = model
+            prediction = int(model.predict(input_df)[0])
         
         probability = 0.5
         if hasattr(model, "predict_proba"):
