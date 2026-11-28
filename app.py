@@ -19,10 +19,10 @@ with open(os.path.join(BASE_DIR, "model_results.json"), "r") as f:
 
 # Slug mapping to saved models
 MODEL_SLUGS = {
-    "xgboost": "XGBoost",
     "random_forest": "Random Forest",
-    "lightgbm": "LightGBM",
+    "hist_gradient_boosting": "Hist Gradient Boosting",
     "gradient_boosting": "Gradient Boosting",
+    "extra_trees": "Extra Trees",
     "logistic_regression": "Logistic Regression",
     "svm": "Support Vector Machine",
     "knn": "K-Nearest Neighbors",
@@ -33,7 +33,7 @@ MODEL_SLUGS = {
 
 LOADED_MODELS = {}
 
-def get_model(slug="xgboost"):
+def get_model(slug="random_forest"):
     if slug not in LOADED_MODELS:
         model_path = os.path.join(BASE_DIR, "saved_models", f"{slug}.joblib")
         if os.path.exists(model_path):
@@ -78,7 +78,7 @@ def dataset_page():
 def predict():
     try:
         data = request.get_json(force=True)
-        model_slug = data.get("model", "xgboost")
+        model_slug = data.get("model", "random_forest")
         model = get_model(model_slug)
         model_display_name = MODEL_SLUGS.get(model_slug, model_slug.upper())
 

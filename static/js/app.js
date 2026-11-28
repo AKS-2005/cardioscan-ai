@@ -81,7 +81,7 @@ async function submitPrediction() {
 
   const submitBtn = document.getElementById("submitBtn");
   const modelSelect = document.getElementById("modelSelect");
-  const selectedModel = modelSelect ? modelSelect.value : "xgboost";
+  const selectedModel = modelSelect ? modelSelect.value : "random_forest";
 
   const formData = {
     model: selectedModel,

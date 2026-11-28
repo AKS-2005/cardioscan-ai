@@ -7,32 +7,31 @@ from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, confusion_matrix, classification_report 
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, confusion_matrix
 
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier, ExtraTreesClassifier
+from sklearn.ensemble import (
+    RandomForestClassifier, 
+    GradientBoostingClassifier, 
+    HistGradientBoostingClassifier,
+    ExtraTreesClassifier
+)
 from sklearn.svm import SVC
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.naive_bayes import GaussianNB
 from sklearn.neural_network import MLPClassifier
-from xgboost import XGBClassifier
-from lightgbm import LGBMClassifier
 
 def train_and_evaluate():
     print("Loading dataset...")
     df = pd.read_csv("heart_disease_uci.csv")
     
-    # Target: num (0 is no disease, 1, 2, 3, 4 indicate heart disease)
-    # Binary classification target: 0 -> 0, 1..4 -> 1
     df['target'] = (df['num'] > 0).astype(int)
     
-    # Feature columns (excluding id, dataset, num, target)
     feature_cols = ['age', 'sex', 'cp', 'trestbps', 'chol', 'fbs', 'restecg', 'thalch', 'exang', 'oldpeak', 'slope', 'ca', 'thal']
     X = df[feature_cols].copy()
     y = df['target'].copy()
 
-    # Normalize boolean or string representations
     X['sex'] = X['sex'].astype(str)
     X['fbs'] = X['fbs'].astype(str)
     X['exang'] = X['exang'].astype(str)
@@ -40,7 +39,6 @@ def train_and_evaluate():
     numeric_features = ['age', 'trestbps', 'chol', 'thalch', 'oldpeak', 'ca']
     categorical_features = ['sex', 'cp', 'fbs', 'restecg', 'exang', 'slope', 'thal']
 
-    # Preprocessors
     numeric_transformer = Pipeline(steps=[
         ('imputer', SimpleImputer(strategy='median')),
         ('scaler', StandardScaler())
@@ -60,15 +58,16 @@ def train_and_evaluate():
 
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
 
+    # 10 High-performing Supervised Classifiers from scikit-learn (Zero heavy external C++ binaries)
     models = {
         "Random Forest": RandomForestClassifier(n_estimators=150, max_depth=6, random_state=42),
-        "XGBoost": XGBClassifier(n_estimators=100, max_depth=4, learning_rate=0.08, eval_metric='logloss', random_state=42),
-        "LightGBM": LGBMClassifier(n_estimators=100, max_depth=5, learning_rate=0.08, verbose=-1, random_state=42),
+        "Hist Gradient Boosting": HistGradientBoostingClassifier(max_iter=120, max_depth=5, learning_rate=0.07, random_state=42),
         "Gradient Boosting": GradientBoostingClassifier(n_estimators=100, max_depth=4, learning_rate=0.08, random_state=42),
-        "Logistic Regression": LogisticRegression(max_iter=1000, C=0.8, random_state=42),
+        "Extra Trees": ExtraTreesClassifier(n_estimators=150, max_depth=6, random_state=42),
         "Support Vector Machine": SVC(probability=True, kernel='rbf', C=1.0, random_state=42),
-        "K-Nearest Neighbors": KNeighborsClassifier(n_neighbors=7),
         "Naive Bayes": GaussianNB(),
+        "Logistic Regression": LogisticRegression(max_iter=1000, C=0.8, random_state=42),
+        "K-Nearest Neighbors": KNeighborsClassifier(n_neighbors=7),
         "Decision Tree": DecisionTreeClassifier(max_depth=5, random_state=42),
         "Neural Network (MLP)": MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=800, random_state=42)
     }
@@ -86,10 +85,8 @@ def train_and_evaluate():
             ('classifier', clf)
         ])
         
-        # Fit pipeline
         pipeline.fit(X_train, y_train)
         
-        # Predictions
         y_pred = pipeline.predict(X_test)
         if hasattr(pipeline, "predict_proba"):
             y_proba = pipeline.predict_proba(X_test)[:, 1]
@@ -103,7 +100,6 @@ def train_and_evaluate():
         f1 = f1_score(y_test, y_pred, zero_division=0)
         cm = confusion_matrix(y_test, y_pred).tolist()
 
-        # 5-fold CV accuracy
         cv_scores = cross_val_score(pipeline, X, y, cv=cv, scoring='accuracy')
         cv_mean = float(cv_scores.mean())
         cv_std = float(cv_scores.std())
@@ -121,24 +117,20 @@ def train_and_evaluate():
             "params": str(clf)
         }
         results.append(model_stat)
-        print(f"[{name}] Acc: {model_stat['accuracy']}%, F1: {model_stat['f1']}%, AUC: {model_stat['auc']}%, 5-Fold CV: {model_stat['cv_accuracy_mean']}%")
+        print(f"[{name}] Acc: {model_stat['accuracy']}%, F1: {model_stat['f1']}%, AUC: {model_stat['auc']}%, CV: {model_stat['cv_accuracy_mean']}%")
 
-        # Choose best model primarily based on test accuracy & F1 score
-        composite_score = (acc * 0.5) + (f1 * 0.3) + (auc * 0.2)
+        composite_score = (acc * 0.45) + (auc * 0.35) + (f1 * 0.20)
         if composite_score > best_score:
             best_score = composite_score
             best_model_name = name
             best_pipeline = pipeline
 
-    # Sort results by accuracy descending
-    results.sort(key=lambda x: (x['accuracy'], x['f1'], x['auc']), reverse=True)
+    results.sort(key=lambda x: (x['accuracy'], x['auc'], x['f1']), reverse=True)
 
     print(f"\n>>> BEST MODEL: {best_model_name} (Composite: {round(best_score*100, 2)}%)")
 
-    # Save the best model pipeline
     joblib.dump(best_pipeline, "best_model_pipeline.joblib")
     
-    # Save all models info
     output_data = {
         "best_model": best_model_name,
         "models": results,

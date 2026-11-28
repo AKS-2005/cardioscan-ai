@@ -34,8 +34,11 @@ wheels/
 
 # Environment variables
 .env
+.vercel
 
 # OS generated
 .DS_Store
 Thumbs.db
 powershell.bat
+
+.vercel

@@ -1,27 +1,6 @@
 {
-  "best_model": "XGBoost",
+  "best_model": "Random Forest",
   "models": [
-    {
-      "name": "XGBoost",
-      "accuracy": 87.5,
-      "precision": 86.24,
-      "recall": 92.16,
-      "f1": 89.1,
-      "auc": 91.32,
-      "cv_accuracy_mean": 82.17,
-      "cv_accuracy_std": 2.34,
-      "confusion_matrix": [
-        [
-          67,
-          15
-        ],
-        [
-          8,
-          94
-        ]
-      ],
-      "params": "XGBClassifier(base_score=None, booster=None, callbacks=None,\n              colsample_bylevel=None, colsample_bynode=None,\n              colsample_bytree=None, device=None, early_stopping_rounds=None,\n              enable_categorical=False, eval_metric='logloss',\n              feature_types=None, feature_weights=None, gamma=None,\n              grow_policy=None, importance_type=None,\n              interaction_constraints=None, learning_rate=0.08, max_bin=None,\n              max_cat_threshold=None, max_cat_to_onehot=None,\n              max_delta_step=None, max_depth=4, max_leaves=None,\n              min_child_weight=None, missing=nan, monotone_constraints=None,\n              multi_strategy=None, n_estimators=100, n_jobs=None,\n              num_parallel_tree=None, ...)"
-    },
     {
       "name": "Random Forest",
       "accuracy": 86.41,
@@ -42,6 +21,27 @@
         ]
       ],
       "params": "RandomForestClassifier(max_depth=6, n_estimators=150, random_state=42)"
+    },
+    {
+      "name": "Hist Gradient Boosting",
+      "accuracy": 86.41,
+      "precision": 85.32,
+      "recall": 91.18,
+      "f1": 88.15,
+      "auc": 90.88,
+      "cv_accuracy_mean": 83.15,
+      "cv_accuracy_std": 3.04,
+      "confusion_matrix": [
+        [
+          66,
+          16
+        ],
+        [
+          9,
+          93
+        ]
+      ],
+      "params": "HistGradientBoostingClassifier(learning_rate=0.07, max_depth=5, max_iter=120,\n                               random_state=42)"
     },
     {
       "name": "Naive Bayes",
@@ -65,6 +65,27 @@
       "params": "GaussianNB()"
     },
     {
+      "name": "Extra Trees",
+      "accuracy": 85.87,
+      "precision": 83.33,
+      "recall": 93.14,
+      "f1": 87.96,
+      "auc": 93.19,
+      "cv_accuracy_mean": 80.22,
+      "cv_accuracy_std": 3.24,
+      "confusion_matrix": [
+        [
+          63,
+          19
+        ],
+        [
+          7,
+          95
+        ]
+      ],
+      "params": "ExtraTreesClassifier(max_depth=6, n_estimators=150, random_state=42)"
+    },
+    {
       "name": "Support Vector Machine",
       "accuracy": 85.33,
       "precision": 83.78,
@@ -84,27 +105,6 @@
         ]
       ],
       "params": "SVC(probability=True, random_state=42)"
-    },
-    {
-      "name": "LightGBM",
-      "accuracy": 84.78,
-      "precision": 85.58,
-      "recall": 87.25,
-      "f1": 86.41,
-      "auc": 91.98,
-      "cv_accuracy_mean": 82.5,
-      "cv_accuracy_std": 2.92,
-      "confusion_matrix": [
-        [
-          67,
-          15
-        ],
-        [
-          13,
-          89
-        ]
-      ],
-      "params": "LGBMClassifier(learning_rate=0.08, max_depth=5, random_state=42, verbose=-1)"
     },
     {
       "name": "Gradient Boosting",

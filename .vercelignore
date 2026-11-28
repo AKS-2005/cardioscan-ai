@@ -1,0 +1,9 @@
+# Ignore development scripts and files in Vercel bundle
+Zmodel/
+test_*.py
+powershell.bat
+run.bat
+.git
+.github
+__pycache__/
+*.pyc

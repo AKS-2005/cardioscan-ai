@@ -8,14 +8,17 @@ from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
 
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.ensemble import (
+    RandomForestClassifier, 
+    GradientBoostingClassifier, 
+    HistGradientBoostingClassifier,
+    ExtraTreesClassifier
+)
 from sklearn.svm import SVC
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.naive_bayes import GaussianNB
 from sklearn.neural_network import MLPClassifier
-from xgboost import XGBClassifier
-from lightgbm import LGBMClassifier
 
 os.makedirs("saved_models", exist_ok=True)
 
@@ -51,10 +54,10 @@ preprocessor = ColumnTransformer(
 )
 
 models = {
-    "xgboost": XGBClassifier(n_estimators=100, max_depth=4, learning_rate=0.08, eval_metric='logloss', random_state=42),
     "random_forest": RandomForestClassifier(n_estimators=150, max_depth=6, random_state=42),
-    "lightgbm": LGBMClassifier(n_estimators=100, max_depth=5, learning_rate=0.08, verbose=-1, random_state=42),
+    "hist_gradient_boosting": HistGradientBoostingClassifier(max_iter=120, max_depth=5, learning_rate=0.07, random_state=42),
     "gradient_boosting": GradientBoostingClassifier(n_estimators=100, max_depth=4, learning_rate=0.08, random_state=42),
+    "extra_trees": ExtraTreesClassifier(n_estimators=150, max_depth=6, random_state=42),
     "logistic_regression": LogisticRegression(max_iter=1000, C=0.8, random_state=42),
     "svm": SVC(probability=True, kernel='rbf', C=1.0, random_state=42),
     "knn": KNeighborsClassifier(n_neighbors=7),
@@ -63,7 +66,12 @@ models = {
     "mlp": MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=800, random_state=42)
 }
 
-# Train on full dataset for the production pipelines
+# Remove old models if present
+for old in ["xgboost.joblib", "lightgbm.joblib"]:
+    p = os.path.join("saved_models", old)
+    if os.path.exists(p):
+        os.remove(p)
+
 for slug, clf in models.items():
     pipe = Pipeline(steps=[
         ('preprocessor', preprocessor),
